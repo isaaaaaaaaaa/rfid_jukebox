@@ -161,7 +161,7 @@ media_player:
     id: louder_mediaplayer
     task_stack_in_psram: ${task_stack_in_psram}
     buffer_size: 40960
-    volume_increment: 2%
+    volume_increment: 5%
     volume_initial: 50%
     volume_max: 80%
     media_pipeline:
