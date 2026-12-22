@@ -34,3 +34,27 @@ map_tag:
       required: false
       selector:
         text:
+
+next:
+  name: Next chapter or track
+  description: Skips to the next chapter in an audiobook, or to the next track in anything else.
+  fields:
+    entity_id:
+      name: Media player
+      description: The Music Assistant media player.
+      required: true
+      selector:
+        entity:
+          domain: media_player
+
+previous:
+  name: Previous chapter or track
+  description: Restarts the chapter (or goes to the previous one in its first seconds) in an audiobook, or goes to the previous track in anything else.
+  fields:
+    entity_id:
+      name: Media player
+      description: The Music Assistant media player.
+      required: true
+      selector:
+        entity:
+          domain: media_player

@@ -27,6 +27,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util.hass_dict import HassKey
 
+from .chapters import async_skip
 from .const import (
     CONF_MA_FILESYSTEM,
     CONF_MEDIA_PLAYER,
@@ -51,6 +52,8 @@ MAP_TAG_SCHEMA = vol.Schema(
         vol.Optional("alias"): cv.string,
     }
 )
+
+SKIP_SCHEMA = vol.Schema({vol.Required("entity_id"): cv.entity_id})
 
 # One store for all owls, so they share tags and never overwrite each other's
 MAPPING_STORE: HassKey[MappingStore] = HassKey(DOMAIN)
@@ -77,6 +80,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     hass.services.async_register(
         DOMAIN, "map_tag", async_handle_map_tag, schema=MAP_TAG_SCHEMA
+    )
+
+    async def async_handle_next(call: ServiceCall) -> None:
+        await async_skip(hass, call.data["entity_id"], forward=True)
+
+    async def async_handle_previous(call: ServiceCall) -> None:
+        await async_skip(hass, call.data["entity_id"], forward=False)
+
+    hass.services.async_register(DOMAIN, "next", async_handle_next, schema=SKIP_SCHEMA)
+    hass.services.async_register(
+        DOMAIN, "previous", async_handle_previous, schema=SKIP_SCHEMA
     )
     return True
 
