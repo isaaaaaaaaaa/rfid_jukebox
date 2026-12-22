@@ -13,6 +13,7 @@ substitutions:
   btn_next_pin: GPIO7 # <- wire this button to GND + this GPIO
   ma_entity: media_player.margueribox # CHANGE THIS
   default_volume: "0.5"
+  volume_max: -12dB # Loudness at 100%. Raise on the quieter owl (max 0dB, past that it clips)
 
 esphome:
   name: ${name}
@@ -106,7 +107,7 @@ audio_dac:
     dac_mode: BTL # 'BTL' / Bridge Tied Load - 2Ch Stereo, or 'PBTL' / Parallel Bridge Tied Load - 1Ch Mono (double power)
     mixer_mode: STEREO # STEREO, STEREO_INVERSE, MONO, LEFT, RIGHT
     analog_gain: -9db # Startup Gain or Output voltage swing - pick based on the power supply voltage: https://github.com/sonocotta/esp32-tas5805m-dac?tab=readme-ov-file#digital-volume-and-analog-gain
-    volume_max: -12dB # Max HA volume mapping to Digital Volume control, goes as high as +24dB, but not recommend going much above 0 dB, risking to cause clipping on high volume
+    volume_max: ${volume_max} # Max HA volume mapping to Digital Volume control, goes as high as +24dB, but not recommend going much above 0 dB, risking to cause clipping on high volume
     volume_min: -60db # Min HA volume mapping to Digital Volume control, goes as low as -103dB, but prefer to set higher to have a reasonable volume range
     update_interval: 5s # How often fault registers are read and cleared
 

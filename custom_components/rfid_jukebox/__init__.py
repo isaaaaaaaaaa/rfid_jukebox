@@ -231,7 +231,23 @@ class RFIDJukebox:
             path = media_id.replace("\\", "/").lstrip("/")
             media_id = f"{self.ma_filesystem}://folder/{path}"
 
-        _LOGGER.info("Playing %s '%s' on %s", mapping.type, media_id, self.media_player)
+        _LOGGER.info(
+            "Playing %s '%s' on %s (shuffle %s)",
+            mapping.type,
+            media_id,
+            self.media_player,
+            "on" if mapping.should_shuffle else "off",
+        )
+        try:
+            # Set before playing, so the queue loads shuffled (first track included)
+            await self.hass.services.async_call(
+                "media_player",
+                "shuffle_set",
+                {"entity_id": self.media_player, "shuffle": mapping.should_shuffle},
+                blocking=True,
+            )
+        except HomeAssistantError as err:
+            _LOGGER.warning("Could not set shuffle on %s: %s", self.media_player, err)
         try:
             await self.hass.services.async_call(
                 "music_assistant",

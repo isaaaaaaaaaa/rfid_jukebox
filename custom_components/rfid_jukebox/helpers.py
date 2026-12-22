@@ -30,6 +30,8 @@ class TagMapping:
     type: MediaType = MediaType.FOLDER
     name: str = ""
     alias: str = ""
+    # None follows the type: playlists shuffle, everything else plays in order
+    shuffle: bool | None = None
 
     @classmethod
     def from_raw(cls, tag_id: str, raw: object) -> TagMapping:
@@ -41,6 +43,7 @@ class TagMapping:
             MediaType(raw_type) if raw_type in MediaType else MediaType.PLAYLIST,
             str(raw.get("name") or ""),
             str(raw.get("alias") or tag_id),
+            raw["shuffle"] if isinstance(raw.get("shuffle"), bool) else None,
         )
 
     @property
@@ -48,9 +51,21 @@ class TagMapping:
         """A Music Assistant URI (e.g. `audible--abc://audiobook/123`) picks the exact source."""
         return "://" in self.name
 
-    def as_dict(self) -> dict[str, str]:
+    @property
+    def should_shuffle(self) -> bool:
+        """Whether this media plays shuffled."""
+        return self.type is MediaType.PLAYLIST if self.shuffle is None else self.shuffle
+
+    def as_dict(self) -> dict[str, str | bool]:
         """Return the YAML representation."""
-        return {"type": self.type.value, "name": self.name, "alias": self.alias}
+        data: dict[str, str | bool] = {
+            "type": self.type.value,
+            "name": self.name,
+            "alias": self.alias,
+        }
+        if self.shuffle is not None:
+            data["shuffle"] = self.shuffle
+        return data
 
 
 class MappingStore:
