@@ -109,6 +109,8 @@ Tag mappings are stored in `rfid_mappings.yaml` in your Home Assistant configura
 
 Types: `playlist`, `album`, `audiobook` (looked up by name) and `folder` (a path in the local files provider set in the integration). To pick an exact item from a specific source, use its Music Assistant URI as the name, e.g. `audible--abc123://audiobook/B0XXXXXXX`.
 
+Playlists play shuffled, everything else plays in order. Add `shuffle: true` or `shuffle: false` to a tag to override it.
+
 ### Next / previous buttons
 
 Call `rfid_jukebox.next` and `rfid_jukebox.previous` with the Music Assistant `entity_id`. In an audiobook they jump between chapters (previous restarts the chapter after its first 3 seconds); in anything else they skip tracks.

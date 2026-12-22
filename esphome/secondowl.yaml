@@ -2,6 +2,6 @@ substitutions:
   name: blanchonbox
   friendly_name: blanchonbox
   ma_entity: media_player.blanchonbox
-
+  volume_max: 0dB
 packages:
   base: !include jukebox.yaml
