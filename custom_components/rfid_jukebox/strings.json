@@ -8,7 +8,11 @@
                 "data": {
                     "tag_sensor": "Tag Sensor",
                     "media_player": "Media Player",
-                    "ma_filesystem": "Music Assistant local files provider ID"
+                    "ma_filesystem": "Music Assistant local files provider ID",
+                    "ma_username": "Music Assistant user (optional)"
+                },
+                "data_description": {
+                    "ma_username": "Each kid gets her own resume position in books. Use one Music Assistant user per jukebox."
                 }
             }
         },
@@ -24,7 +28,11 @@
                 "data": {
                     "tag_sensor": "Tag Sensor",
                     "media_player": "Media Player",
-                    "ma_filesystem": "Music Assistant local files provider ID"
+                    "ma_filesystem": "Music Assistant local files provider ID",
+                    "ma_username": "Music Assistant user (optional)"
+                },
+                "data_description": {
+                    "ma_username": "Each kid gets her own resume position in books. Use one Music Assistant user per jukebox."
                 }
             }
         }

@@ -30,6 +30,7 @@ from homeassistant.util.hass_dict import HassKey
 from .chapters import async_skip
 from .const import (
     CONF_MA_FILESYSTEM,
+    CONF_MA_USERNAME,
     CONF_MEDIA_PLAYER,
     CONF_TAG_SENSOR,
     DEFAULT_MAPPING_FILE_PATH,
@@ -151,6 +152,7 @@ class RFIDJukebox:
         self.tag_sensor: str = config[CONF_TAG_SENSOR]
         self.media_player: str = config[CONF_MEDIA_PLAYER]
         self.ma_filesystem: str | None = config.get(CONF_MA_FILESYSTEM)
+        self.ma_username: str = (config.get(CONF_MA_USERNAME) or "").strip()
         self.last_tag: str | None = None
         self.current_tag: str | None = None
         # What the mapping controls show in the UI
@@ -256,6 +258,8 @@ class RFIDJukebox:
                     "entity_id": self.media_player,
                     "media_id": media_id,
                     "media_type": mapping.type.value,
+                    # Books resume from this user's own position
+                    **({"username": self.ma_username} if self.ma_username else {}),
                 },
                 blocking=True,
             )

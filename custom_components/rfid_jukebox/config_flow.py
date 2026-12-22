@@ -15,7 +15,13 @@ from homeassistant.config_entries import (
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
-from .const import CONF_MA_FILESYSTEM, CONF_MEDIA_PLAYER, CONF_TAG_SENSOR, DOMAIN
+from .const import (
+    CONF_MA_FILESYSTEM,
+    CONF_MA_USERNAME,
+    CONF_MEDIA_PLAYER,
+    CONF_TAG_SENSOR,
+    DOMAIN,
+)
 from .helpers import get_config
 
 SETTINGS_SCHEMA = vol.Schema(
@@ -27,6 +33,7 @@ SETTINGS_SCHEMA = vol.Schema(
             selector.EntitySelectorConfig(domain="media_player"),
         ),
         vol.Optional(CONF_MA_FILESYSTEM): str,
+        vol.Optional(CONF_MA_USERNAME): str,
     }
 )
 
