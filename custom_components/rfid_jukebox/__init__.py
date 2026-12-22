@@ -1,6 +1,7 @@
 """The RFID Jukebox integration."""
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 import logging
 
@@ -27,6 +28,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util.hass_dict import HassKey
 
+from .bookmarks import BookmarkStore, player_position
 from .chapters import async_skip
 from .const import (
     CONF_MA_FILESYSTEM,
@@ -58,6 +60,12 @@ SKIP_SCHEMA = vol.Schema({vol.Required("entity_id"): cv.entity_id})
 
 # One store for all owls, so they share tags and never overwrite each other's
 MAPPING_STORE: HassKey[MappingStore] = HassKey(DOMAIN)
+BOOKMARKS: HassKey[BookmarkStore] = HassKey(f"{DOMAIN}_bookmarks")
+# How long to wait for a book to start before restoring its bookmark
+BOOKMARK_WAIT = 15.0
+BOOKMARK_POLL = 0.5
+# Don't seek for differences smaller than this (seconds)
+BOOKMARK_TOLERANCE = 5.0
 
 type JukeboxConfigEntry = ConfigEntry[RFIDJukebox]
 
@@ -67,6 +75,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.data[MAPPING_STORE] = MappingStore(
         hass, hass.config.path(DEFAULT_MAPPING_FILE_PATH)
     )
+    bookmarks = BookmarkStore(hass)
+    await bookmarks.async_load()
+    hass.data[BOOKMARKS] = bookmarks
 
     async def async_handle_map_tag(call: ServiceCall) -> None:
         await async_map_tag(
@@ -155,6 +166,8 @@ class RFIDJukebox:
         self.ma_username: str = (config.get(CONF_MA_USERNAME) or "").strip()
         self.last_tag: str | None = None
         self.current_tag: str | None = None
+        # What the current tag plays, to bookmark books when it leaves
+        self.current_mapping: TagMapping | None = None
         # What the mapping controls show in the UI
         self.draft = TagMapping()
         self._listeners: set[Callable[[], None]] = set()
@@ -193,6 +206,7 @@ class RFIDJukebox:
         if tag.lower() in NO_TAG_STATES:
             # current_tag is kept, so the same tag can resume later
             if self.current_tag and self._player_state == STATE_PLAYING:
+                self._save_bookmark()
                 await self._async_call_player("media_pause")
             return
 
@@ -204,6 +218,10 @@ class RFIDJukebox:
                 listener()
 
         is_same_tag = tag == self.current_tag
+        if not is_same_tag:
+            # E.g. a book paused by its tag, then another tag scanned
+            self._save_bookmark()
+            self.current_mapping = mapping
         self.current_tag = tag
         if is_same_tag and self._player_state == STATE_PAUSED:
             await self._async_call_player("media_play")
@@ -216,6 +234,52 @@ class RFIDJukebox:
             _LOGGER.warning("No media name found for tag: %s", tag)
         else:
             await self._async_play(mapping)
+
+    def _save_bookmark(self) -> None:
+        """Remember where this owl is in the current book, if one is playing or paused."""
+        mapping = self.current_mapping
+        if mapping is None or mapping.type is not MediaType.AUDIOBOOK:
+            return
+        if self._player_state not in (STATE_PLAYING, STATE_PAUSED):
+            return
+        position = player_position(self.hass.states.get(self.media_player))
+        if position is None:
+            return
+        _LOGGER.debug("Bookmark %s in '%s' at %.0fs", self.media_player, mapping.name, position)
+        self.hass.data[BOOKMARKS].set(self.media_player, mapping.name.strip(), position)
+
+    async def _async_restore_bookmark(self, mapping: TagMapping) -> None:
+        """Seek to this owl's own position in the book.
+
+        Music Assistant resumes from one position per book (synced with Audible),
+        so each owl keeps its own.
+        """
+        target = self.hass.data[BOOKMARKS].get(self.media_player, mapping.name.strip())
+        position: float | None = None
+        for _ in range(int(BOOKMARK_WAIT / BOOKMARK_POLL)):
+            if self.current_mapping is not mapping:
+                return  # Another tag took over while the book was starting
+            state = self.hass.states.get(self.media_player)
+            if state is not None and state.state == STATE_PLAYING:
+                position = player_position(state)
+                if position is not None:
+                    break
+            await asyncio.sleep(BOOKMARK_POLL)
+        if position is None:
+            _LOGGER.warning("%s did not start the book, bookmark not restored", self.media_player)
+            return
+        if abs(position - target) <= BOOKMARK_TOLERANCE:
+            return
+        _LOGGER.debug("Restoring %s in '%s' at %.0fs (was %.0fs)", self.media_player, mapping.name, target, position)
+        try:
+            await self.hass.services.async_call(
+                "media_player",
+                "media_seek",
+                {"entity_id": self.media_player, "seek_position": target},
+                blocking=True,
+            )
+        except HomeAssistantError as err:
+            _LOGGER.warning("Could not restore the bookmark on %s: %s", self.media_player, err)
 
     @property
     def _player_state(self) -> str | None:
@@ -270,6 +334,9 @@ class RFIDJukebox:
                 media_id,
                 err,
             )
+            return
+        if mapping.type is MediaType.AUDIOBOOK:
+            await self._async_restore_bookmark(mapping)
 
     async def _async_call_player(self, service: str) -> None:
         """Call a media_player service on this owl's player."""

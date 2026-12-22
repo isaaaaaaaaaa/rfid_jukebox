@@ -111,6 +111,10 @@ Types: `playlist`, `album`, `audiobook` (looked up by name) and `folder` (a path
 
 Playlists play shuffled, everything else plays in order. Add `shuffle: true` or `shuffle: false` to a tag to override it.
 
+### Bookmarks per jukebox
+
+Each jukebox remembers where it stopped in each audiobook (in `.storage/rfid_jukebox.bookmarks`) and seeks there when the book starts, so two kids never share a position, even with Audible syncing one position per account. A book stopped in its last minute starts over.
+
 ### Next / previous buttons
 
 Call `rfid_jukebox.next` and `rfid_jukebox.previous` with the Music Assistant `entity_id`. In an audiobook they jump between chapters (previous restarts the chapter after its first 3 seconds); in anything else they skip tracks.
