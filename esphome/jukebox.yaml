@@ -356,7 +356,7 @@ binary_sensor:
             lambda: "return id(tag_present);"
           then:
             - homeassistant.action:
-                action: media_player.media_previous_track
+                action: rfid_jukebox.previous
                 data:
                   entity_id: ${ma_entity}
 
@@ -375,7 +375,7 @@ binary_sensor:
             lambda: "return id(tag_present);"
           then:
             - homeassistant.action:
-                action: media_player.media_next_track
+                action: rfid_jukebox.next
                 data:
                   entity_id: ${ma_entity}
 
